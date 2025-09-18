@@ -1,25 +1,43 @@
-// app/api/auth/[...nextauth]/route.js
-import NextAuth from "next-auth"
-import GoogleProvider from "next-auth/providers/google"
+import NextAuth from "next-auth";
+import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
+import connectDB from "@/lib/db";
+import User from "@/models/User"; // if you’re using mongoose models
+import bcrypt from "bcryptjs";
 
-const handler = NextAuth({
+export const authOptions = {
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     }),
+    CredentialsProvider({
+      name: "Credentials",
+      credentials: {
+        email: { label: "Email", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        await connectDB();
+        const user = await User.findOne({ email: credentials.email });
+        if (!user) {
+          throw new Error("No user found with this email");
+        }
+        const isValid = await bcrypt.compare(credentials.password, user.password);
+        if (!isValid) {
+          throw new Error("Invalid credentials");
+        }
+        return user;
+      },
+    }),
   ],
-
   pages: {
     signIn: "/auth/login",
   },
+  secret: process.env.NEXTAUTH_SECRET,
+};
 
-  callbacks: {
-    async redirect({ url, baseUrl }) {
-      return "/tracker" // 👈 change this to your desired page
-    },
-  },
-})
+// NextAuth handler
+const handler = NextAuth(authOptions);
 
-// App Router requires named exports for each method
-export { handler as GET, handler as POST }
+export { handler as GET, handler as POST };

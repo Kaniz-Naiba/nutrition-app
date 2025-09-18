@@ -5,8 +5,8 @@ export default async function TrackerPage() {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    return <p>Please login first.</p>;
+    return <p>Please sign in to access tracker</p>;
   }
 
-  return <p>Welcome, {session.user.name}</p>;
+  return <div>Welcome {session.user.email}, this is your tracker page</div>;
 }
